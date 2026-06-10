@@ -11,7 +11,7 @@ model Account {
   id        String     @id @default(uuid())
   userId    String
   ownerName String
-  balance   Float
+  balance   Int
   currency  String     @default("USD")
   createdAt DateTime   @default(now())
 
@@ -25,13 +25,14 @@ model Transfer {
   fromAccountId String
   toAccount     Account  @relation("to", fields: [toAccountId], references: [id])
   toAccountId   String
-  amount        Float
+  amount        Int
   createdAt     DateTime @default(now())
 }
 
 // Використовується для дедуплікації повідомлень із черги переказів.
 model IdempotencyRecord {
   key       String   @id
-  result    String
+  status    String // "PROCESSING" або "COMPLETED"
+  result    String? 
   createdAt DateTime @default(now())
 }

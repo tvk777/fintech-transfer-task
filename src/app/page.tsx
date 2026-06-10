@@ -14,7 +14,7 @@ export default async function Home() {
       <ul>
         {accounts.map((a) => (
           <li key={a.id}>
-            <b>{a.ownerName}</b> <code>({a.id})</code> — {a.balance} {a.currency}
+            <b>{a.ownerName}</b> <code>({a.id})</code> — {a.balance/100} {a.currency}
           </li>
         ))}
       </ul>
@@ -23,7 +23,7 @@ export default async function Home() {
       <TransferForm
         accounts={accounts.map((a) => ({
           id: a.id,
-          label: `${a.ownerName} — ${a.balance} ${a.currency}`,
+          label: `${a.ownerName} — ${a.balance/100} ${a.currency}`,
         }))}
       />
     </main>
