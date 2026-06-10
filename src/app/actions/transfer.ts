@@ -40,7 +40,10 @@ export async function transferMoney(input: TransferInput) {
       data: { fromAccountId, toAccountId, amount },
     });
 
-    revalidatePath("/");
+    if (process.env.NEXT_RUNTIME) {
+      revalidatePath('/');
+    }
+    
     return { success: true };
   } catch (e) {
     console.log("Transfer failed", input, e);
