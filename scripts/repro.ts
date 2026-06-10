@@ -59,7 +59,6 @@ async function main() {
     }
   });
 
-  // Зчитуємо фінальний стан з бази даних
   const finalFrom = await prisma.account.findUnique({ where: { id: 'acc-from-alice' } });
   const finalTo = await prisma.account.findUnique({ where: { id: 'acc-to-bob' } });
   const totalTransfersInDb = await prisma.transfer.count();

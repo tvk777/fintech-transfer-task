@@ -1,4 +1,6 @@
-import { prisma } from "@/lib/prisma";
+import { prisma } from '@/lib/prisma';
+
+type TransferResponse = { success: true; transferId: string } | { success: false; error: string };
 
 // Гарантує, що операція з даним ключем виконається лише один раз.
 // Викликається з обробника черги переказів (at-least-once), де одне й те саме
@@ -7,17 +9,43 @@ import { prisma } from "@/lib/prisma";
 //
 // Якщо ключ уже зустрічався — повертаємо збережений результат і не виконуємо
 // операцію вдруге.
-export async function runOnce<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const existing = await prisma.idempotencyRecord.findUnique({ where: { key } });
-  if (existing) {
-    return JSON.parse(existing.result) as T;
+export async function runOnce<T extends TransferResponse>(key: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    await prisma.idempotencyRecord.create({
+      data: {
+        key,
+        status: 'PROCESSING',
+      },
+    });
+  } catch (error: any) {
+    if (error.code === 'P2002') {
+      const existing = await prisma.idempotencyRecord.findUnique({ where: { key } });
+
+      if (existing && 'status' in existing && existing.status === 'COMPLETED' && existing.result) {
+        return JSON.parse(existing.result) as T;
+      }
+
+      throw new Error(`Operation with key ${key} is already in progress by another worker`);
+    }
+
+    throw error;
   }
 
-  const result = await fn();
+  try {
+    const result = await fn();
 
-  await prisma.idempotencyRecord.create({
-    data: { key, result: JSON.stringify(result) },
-  });
+    await prisma.idempotencyRecord.update({
+      where: { key },
+      data: {
+        status: 'COMPLETED',
+        result: JSON.stringify(result),
+      },
+    });
 
-  return result;
+    return result;
+  } catch (businessError) {
+    await prisma.idempotencyRecord.delete({ where: { key } }).catch(() => {});
+
+    throw businessError;
+  }
 }
